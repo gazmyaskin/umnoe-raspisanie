@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Расписание аудиторий</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- ЭКРАН ВЫБОРА РЕЖИМА -->
+    <div id="modeSelectionScreen" class="mode-selection-screen">
+        <div class="selection-container">
+            <div class="selection-header">
+                <h1><i class="fas fa-calendar-alt"></i> Расписание аудиторий</h1>
+                <p>Выберите режим работы с системой</p>
+            </div>
+            
+            <div class="mode-buttons">
+                <div class="mode-card" onclick="selectMode('view')">
+                     <button class="btn mode-select-btn" onclick="selectMode('view')">
+        <i class="fas fa-sign-in-alt"></i> Войти как гость
+    </button>
+</div>
+
+<div class="mode-card">
+    <!-- ... -->
+    <button class="btn mode-select-btn" onclick="selectMode('edit')">
+        <i class="fas fa-key"></i> Войти с паролем
+    </button>
+                </div>
+                
+                <div class="mode-card" onclick="selectMode('edit')">
+                    <div class="mode-icon edit-icon">
+                        <i class="fas fa-edit"></i>
+                    </div>
+                    <h3>Режим редактирования</h3>
+                    <p>Полное управление расписанием</p>
+                    <ul>
+                        <li>✓ Добавление новых аудиторий</li>
+                        <li>✓ Редактирование информации</li>
+                        <li>✓ Изменение статуса занятости</li>
+                        <li>✓ Управление оборудованием</li>
+                    </ul>
+                    <button class="btn mode-select-btn">
+                        <i class="fas fa-key"></i> Войти с паролем
+                    </button>
+                </div>
+            </div>
+            
+            <div class="mode-hint">
+                <p><i class="fas fa-info-circle"></i> Для редактирования требуется пароль</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ОКНО ВВОДА ПАРОЛЯ -->
+    <div id="passwordModal" class="modal password-modal">
+        <div class="modal-content">
+            <h2><i class="fas fa-lock"></i> Введите пароль</h2>
+            <p>Для доступа к режиму редактирования</p>
+            
+            <div class="password-input-container">
+                <input type="password" 
+                       id="passwordInput" 
+                       placeholder="Введите пароль"
+                       autofocus>
+                <button class="btn-show-password" onclick="togglePasswordVisibility()">
+                    <i class="fas fa-eye"></i>
+                </button>
+            </div>
+            
+            <div class="password-buttons">
+                <button class="btn btn-secondary" onclick="goBackToModeSelection()">
+                    <i class="fas fa-arrow-left"></i> Назад
+                </button>
+                <button class="btn btn-primary" onclick="checkPassword()">
+                    <i class="fas fa-sign-in-alt"></i> Войти
+                </button>
+            </div>
+            
+            <div id="passwordError" class="error-message"></div>
+            
+        </div>
+    </div>
+
+    <!-- ОСНОВНОЙ ИНТЕРФЕЙС (ПРОСМОТР) -->
+    <div id="viewModeApp" class="container" style="display: none;">
+        <header>
+            <div class="header-top">
+                <h1><i class="fas fa-eye"></i> Расписание аудиторий</h1>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" onclick="switchToEditMode()" id="switchToEditBtn">
+                        <i class="fas fa-edit"></i> Перейти в режим редактирования
+                    </button>
+                    <button class="btn btn-logout" onclick="logout()">
+                        <i class="fas fa-sign-out-alt"></i> Выйти
+                    </button>
+                </div>
+            </div>
+            
+            <div class="header-controls">
+                <div class="filter-group">
+                    <select id="typeFilter" class="filter-select">
+                        <option value="all">Все аудитории</option>
+                        <option value="lecture">Лекционные</option>
+                        <option value="lab">Лабораторные</option>
+                        <option value="seminar">Семинарские</option>
+                        <option value="computer">Компьютерные</option>
+                    </select>
+                    
+                    <select id="statusFilter" class="filter-select">
+                        <option value="all">Все статусы</option>
+                        <option value="free">Только свободные</option>
+                        <option value="busy">Только занятые</option>
+                    </select>
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <div class="auditoriums-grid" id="auditoriumsGrid">
+                <!-- Аудитории загружаются здесь -->
+            </div>
+        </main>
+
+        <footer>
+            <p><i class="fas fa-info-circle"></i> Режим просмотра • Изменения невозможны</p>
+            <p>Аудиторий: <span id="totalCount">0</span> • Обновлено: <span id="lastUpdated">Сегодня</span></p>
+        </footer>
+    </div>
+
+    <!-- ОСНОВНОЙ ИНТЕРФЕЙС (РЕДАКТИРОВАНИЕ) -->
+    <div id="editModeApp" class="container" style="display: none;">
+        <header>
+            <div class="header-top">
+                <h1><i class="fas fa-edit"></i> Редактирование расписания</h1>
+                <div class="header-actions">
+                    <div class="user-badge">
+                        <span class="badge admin-badge"><i class="fas fa-user-shield"></i> Редактор</span>
+                        <button class="btn btn-secondary" onclick="switchToViewMode()">
+                            <i class="fas fa-eye"></i> Перейти в просмотр
+                        </button>
+                        <button class="btn btn-logout" onclick="logout()">
+                            <i class="fas fa-sign-out-alt"></i> Выйти
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="header-controls">
+                <div class="edit-controls">
+                    <button id="addAuditorium" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Добавить аудиторию
+                    </button>
+                    <button class="btn btn-secondary" onclick="toggleEditAll()" id="toggleEditBtn">
+                        <i class="fas fa-edit"></i> Редактировать все
+                    </button>
+                </div>
+                
+                <div class="filter-group">
+                    <select id="typeFilterEdit" class="filter-select">
+                        <option value="all">Все аудитории</option>
+                        <option value="lecture">Лекционные</option>
+                        <option value="lab">Лабораторные</option>
+                        <option value="seminar">Семинарские</option>
+                        <option value="computer">Компьютерные</option>
+                    </select>
+                    
+                    <select id="statusFilterEdit" class="filter-select">
+                        <option value="all">Все статусы</option>
+                        <option value="free">Только свободные</option>
+                        <option value="busy">Только занятые</option>
+                    </select>
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <div class="edit-mode-notice">
+                <i class="fas fa-exclamation-triangle"></i>
+                <span>Внимание! Вы находитесь в режиме редактирования. Все изменения сохраняются автоматически.</span>
+            </div>
+            
+            <div class="auditoriums-grid" id="auditoriumsGridEdit">
+                <!-- Аудитории с кнопками редактирования -->
+            </div>
+        </main>
+
+        <footer>
+            <p><i class="fas fa-edit"></i> Режим редактирования • Все изменения сохраняются</p>
+            <p>Аудиторий: <span id="totalCountEdit">0</span> • Обновлено: <span id="lastUpdatedEdit">Сегодня</span></p>
+        </footer>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО ДЛЯ АУДИТОРИИ -->
+    <div id="auditoriumModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2 id="modalTitle">Добавить аудиторию</h2>
+            
+            <form id="auditoriumForm" onsubmit="saveAuditorium(event)">
+                <input type="hidden" id="auditoriumId">
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="roomNumber"><i class="fas fa-hashtag"></i> Номер аудитории *</label>
+                        <input type="text" id="roomNumber" required placeholder="Например: 101">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="capacity"><i class="fas fa-users"></i> Вместимость *</label>
+                        <input type="number" id="capacity" min="1" max="500" required placeholder="Например: 30">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="roomName"><i class="fas fa-door-open"></i> Название аудитории (необязательно)</label>
+                    <input type="text" id="roomName" placeholder="Например: Главная лекционная">
+                </div>
+
+                <div class="form-group">
+                    <label for="roomType"><i class="fas fa-graduation-cap"></i> Тип аудитории *</label>
+                    <select id="roomType" required>
+                        <option value="">Выберите тип</option>
+                        <option value="lecture">Лекционная</option>
+                        <option value="lab">Лабораторная</option>
+                        <option value="seminar">Семинарская</option>
+                        <option value="computer">Компьютерный класс</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label><i class="fas fa-tools"></i> Оборудование:</label>
+                    <div class="equipment-grid">
+                        <label><input type="checkbox" name="equipment" value="projector"> <i class="fas fa-video"></i> Проектор</label>
+                        <label><input type="checkbox" name="equipment" value="whiteboard"> <i class="fas fa-chalkboard"></i> Доска</label>
+                        <label><input type="checkbox" name="equipment" value="computers"> <i class="fas fa-desktop"></i> Компьютеры</label>
+                        <label><input type="checkbox" name="equipment" value="sound"> <i class="fas fa-volume-up"></i> Звук</label>
+                        <label><input type="checkbox" name="equipment" value="mic"> <i class="fas fa-microphone"></i> Микрофон</label>
+                        <label><input type="checkbox" name="equipment" value="wi-fi"> <i class="fas fa-wifi"></i> Wi-Fi</label>
+                        <label><input type="checkbox" name="equipment" value="aircon"> <i class="fas fa-wind"></i> Кондиционер</label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="schedule"><i class="far fa-clock"></i> Расписание</label>
+                    <textarea id="schedule" rows="4" placeholder="Формат: время - предмет (преподаватель)&#10;Пример:&#10;9:00-10:30 - Математика (Иванов А.А.)&#10;11:00-12:30 - Физика (Петрова С.И.)"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="notes"><i class="far fa-sticky-note"></i> Заметки</label>
+                    <textarea id="notes" rows="2" placeholder="Дополнительная информация об аудитории"></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">
+                        <i class="fas fa-times"></i> Отмена
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Сохранить
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
